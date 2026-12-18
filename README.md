@@ -71,8 +71,9 @@ opens without a Gatekeeper prompt — a `.dmg` fetched in a browser needs *Open 
 
 Linux runs the same card and tray. Frosted glass is macOS-only, and copying uses `wl-copy`/`xclip`/`xsel`. The
 card needs X11 semantics — native Wayland has no global cursor position, no always-on-top and no window
-placement — so float switches to XWayland where it is available. Without it the card still works but stays
-clickable rather than click-through and won't float above other windows. MPRIS (VLC, mpv, browsers) is not built
+placement — so float switches to XWayland where it is available. XWayland only tracks the cursor over X11
+windows, so on any Wayland session the card stays clickable rather than click-through. Without XWayland it also
+won't float above other windows. MPRIS (VLC, mpv, browsers) is not built
 yet.
 
 The AppImage carries its own WebKitGTK, whose DMA-BUF renderer can abort against a newer host graphics stack
