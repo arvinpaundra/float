@@ -221,6 +221,13 @@ fn write_auth(app: tauri::AppHandle, json: String) -> Result<(), String> {
 /// with its OWN display's scale, so on a second monitor with a different scale the pixel values disagree
 /// and the card could never be grabbed there.
 fn cursor_over_card(app: &tauri::AppHandle) -> Option<bool> {
+    // A Wayland session has no usable global cursor: tao returns Ok((0, 0)) on native Wayland, and under
+    // XWayland the position only updates over X11 windows — never over this click-through card. Report
+    // "blind" so the card stays clickable and the UI drives hover itself.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return None;
+    }
     let l = app.get_webview_window(LYRICS)?;
     let sf = l.scale_factor().ok()?;
     // the cursor comes in the primary monitor's scale; fall back to the window's when there is no primary
@@ -324,7 +331,8 @@ fn set_hidden(app: &tauri::AppHandle, hidden: bool) {
         let _ = c.hide.set_text(if hidden { "Show float" } else { "Hide float" });
     }
     if let Some(w) = app.get_webview_window(LYRICS) {
-        let _ = w.set_ignore_cursor_events(true); // the hover watcher re-enables when shown + hovered
+        // the hover watcher re-enables when shown + hovered; a pointer-blind watcher never does, so keep it clickable
+        let _ = w.set_ignore_cursor_events(hidden || !POINTER_BLIND.load(Ordering::Relaxed));
     }
     HOVER_SHOWN.store(false, Ordering::Relaxed);
     let _ = app.emit("float:hover", false);
